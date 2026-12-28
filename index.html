@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Hamburg Hauptbahnhof: find the AED (research demo)</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="description" content="Research demo. In an emergency, call 112." />
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="./cesium/Widgets/widgets.css" />
+<link rel="stylesheet" href="./ask/panel.css" />
+<style>
+  :root {
+    
+    --panel-bg: #fff;
+    --panel-fg: #0b1b3a;
+    --muted: #4d5b78;
+    --accent: #0b1b3a;
+    --border: #c9d3e6;
+  }
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #000; width: 100%; height: 100%; }      
+  
+  .panel, #bar > *, #nav, #sources { font: 400 var(--f-text)/1.25 var(--font); font-variant-numeric: tabular-nums; color: var(--panel-fg); background: var(--panel-bg); border-radius: var(--r); box-shadow: var(--shadow); box-sizing: border-box; }
+  .panel { position: absolute; z-index: 10; }
+  #bar { position: absolute; z-index: 11; top: var(--gap); left: var(--gap); display: flex; gap: var(--s-2); }
+  #bar button, #nav button { height: var(--row); padding: 0 var(--s-3); border: 0; background: var(--night); color: var(--paper); font: 700 var(--f-text)/1 var(--font); cursor: pointer; white-space: nowrap; }
+  #bar .seg, #nav { display: flex; border: 0; overflow: hidden; background: var(--night); }
+  #bar .seg button, #nav button { border-radius: 0; }
+  #bar .seg button:first-child, #nav button:first-child { padding-left: var(--s-4); } #bar .seg button:last-child, #nav button:last-child { padding-right: var(--s-4); }
+  #layers-open { padding: 0 var(--s-4) !important; }
+  #bar button:hover, #nav button:hover { background: var(--night-2); }
+  #bar button[aria-pressed="true"], #bar button[aria-expanded="true"] { background: var(--paper); color: var(--night); }
+  :is(#bar, #nav, #title, #info, #sources, #credits) :focus { outline: 0; }
+  .keys :is(#title, #info, #credits) :focus-visible { outline: 3px solid var(--night); outline-offset: 2px; }
+  .keys :is(#bar, #nav) :focus-visible { outline: 3px solid var(--paper); outline-offset: -5px; } .keys #bar :is([aria-pressed="true"], [aria-expanded="true"]):focus-visible { outline-color: var(--night); }
+  #title { top: calc(var(--gap) + var(--row) + var(--s-2)); left: var(--gap); padding: var(--s-3) var(--pad); width: min(22.5rem, calc(100vw - 2 * var(--gap))); max-height: calc(100% - var(--ph) - 2 * var(--gap) - 3 * var(--row) - 3 * var(--s-2)); overflow: auto; }
+  #title[hidden] { display: none; }
+  #title details.more { border-top: 1px solid var(--border); padding-top: var(--s-2); }
+  #title details.more > summary, details.help summary { cursor: pointer; font-weight: 700; padding: var(--s-1) 0; }
+  #title details.more > div { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
+  
+  body.ask-side .only-other-modes { display: none; }
+  #title h1 { font-size: var(--f-text); line-height: 1.2; margin: 0 0 var(--s-2); }
+  #title p { margin: 0; color: var(--muted); font-size: var(--f-min); }
+  #title p.note { margin-top: var(--s-2); }
+  .controls { display: grid; gap: var(--s-2); }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; justify-self: start; }
+  .seg button { border: 0; background: transparent; color: var(--panel-fg); min-height: var(--btn); padding: 0 var(--s-3); font: inherit; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .controls label { display: flex; align-items: center; gap: var(--s-2); color: var(--panel-fg); }
+  .controls input[type="checkbox"] { flex: none; width: 1rem; height: 1rem; margin: 0; accent-color: var(--night); }
+  .legend { display: flex; gap: var(--s-1) var(--s-3); flex-wrap: wrap; font-size: var(--f-min); color: var(--muted); }
+  .sw { display: inline-block; width: .75rem; height: .75rem; border-radius: 2px; vertical-align: -1px; margin-right: var(--s-1); border: 1px solid rgba(0,0,0,.15); }
+  #info { top: var(--gap); right: calc(var(--pw) + var(--floors) + var(--gap)); width: min(20rem, calc(100vw - 2 * var(--gap))); max-height: 60vh; overflow: auto; padding: var(--s-3) var(--pad); display: none; }
+  #info h2 { font-size: var(--f-text); line-height: 1.2; margin: var(--s-1) 0 var(--s-2); }
+  #info table { border-collapse: collapse; width: 100%; font-size: var(--f-min); }
+  #info td { border-bottom: 1px solid var(--border); padding: var(--s-1) 0; vertical-align: top; overflow-wrap: anywhere; }
+  #info td:first-child { color: var(--muted); padding-right: var(--s-3); width: 40%; }
+  #info-extra { font-size: var(--f-min); }
+  .close { float: right; width: 2rem; height: 2rem; margin: 0 calc(-1 * var(--s-2)) 0 var(--s-2); cursor: pointer; border: none; background: transparent; color: var(--panel-fg); font: 400 var(--f-title)/1 var(--font); border-radius: var(--r-card); }
+  .close:hover { background: var(--pale); }
+  .levels-grid { display: grid; grid-template-columns: repeat(6, auto); gap: 4px; justify-content: start; }
+  .lvl { display: grid !important; justify-items: center; gap: 0 !important; padding: 3px 5px; border-radius: 6px;
+         border: 1px solid var(--border); cursor: pointer; min-width: 40px; }
+  .lvl input { margin: 0; }
+  .lvl .n { font-weight: 600; font-size: 12px; display: flex; align-items: center; gap: 4px; }
+  .lvl .z { font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .lvl .dot { width: 9px; height: 9px; border-radius: 2px; border: 1px solid rgba(0,0,0,.3); display: inline-block; }
+  .quick { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+  .quick button { min-height: 2rem; padding: 0 var(--s-3); border-radius: var(--r-card); border: 1px solid var(--border); background: transparent;
+                  color: var(--panel-fg); cursor: pointer; font: inherit; }
+  .quick button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .row { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
+  .small { font-size: var(--f-min); color: var(--muted); } label.small { font-size: var(--f-text); } #ground-note { padding-left: var(--s-5); }
+  
+  #val-box, #rev-box { font: 13px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; } :is(#val-box, #rev-box) :is(.small, label.small) { font-size: 11px; } :is(#val-box, #rev-box) :is(.legend, label:not(.small)) { font-size: 12px; } :is(#val-box, #rev-box) .legend { gap: 10px; }
+  #status, #underground { bottom: calc(var(--ph) + var(--gap) + 3 * var(--row) + 2 * var(--s-2)); left: calc((100% - var(--pw)) / 2); transform: translateX(-50%); padding: var(--s-2) var(--s-4); display: none; max-width: calc(100vw - 3rem); }
+  #nav { left: var(--gap); bottom: calc(var(--ph) + var(--gap) + 2rem + var(--s-2)); }
+  #nav button + button { border-left: 1px solid var(--line); }
+  #underground { align-items: center; gap: var(--s-3); }
+  #underground button { min-height: 2rem; padding: 0 var(--s-3); border-radius: var(--r-card); border: 0; background: var(--accent); color: #fff; cursor: pointer; font: inherit; }
+  details.help ul { margin: var(--s-1) 0 0; padding-left: var(--s-4); font-size: var(--f-min); }
+  details.help .small { margin-top: var(--s-2); }
+  details.help b { font-weight: 700; }
+  
+  #sources { position: absolute; z-index: 10; left: var(--gap); bottom: calc(var(--ph) + var(--gap)); height: 2rem; display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--s-3); font-size: var(--f-min); white-space: nowrap; max-width: calc(100vw - 2 * var(--gap)); background: var(--night); color: var(--paper); }      
+  .keys #sources :focus-visible { outline: 3px solid var(--paper); outline-offset: -2px; }
+  #sources a { color: inherit; } #sources img { height: 1rem; display: block; }
+  #sources button { height: 100%; padding: 0; border: 0; background: none; color: inherit; font: 700 var(--f-min)/1 var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  #credits { left: var(--gap); bottom: calc(var(--ph) + var(--gap) + 2rem + var(--row) + 2 * var(--s-2)); width: min(30rem, calc(100% - var(--pw) - 2 * var(--gap))); max-height: calc(100% - var(--ph) - 2 * var(--gap) - 2rem - 2 * var(--row) - 3 * var(--s-2)); overflow: auto; padding: var(--s-3) var(--pad); z-index: 13; }
+  #credits[hidden] { display: none; } #credits h2 { font-size: var(--f-text); line-height: 1.2; margin: var(--s-1) 0 var(--s-2); }
+  #credits-text, #credits-text .cesium-widget-credits { position: static; display: block; font-size: var(--f-min); line-height: 1.35; color: var(--panel-fg); text-shadow: none; }
+  #credits-text a { color: inherit; text-decoration: underline; }
+  #credits-text .cesium-credit-logoContainer { display: block; } #credits-text .cesium-credit-textContainer { display: block; }
+  #credits-text .cesium-credit-textContainer > * { display: block !important; padding: var(--s-2) 0; border-top: 1px solid var(--border); } #credits-text .cesium-credit-delimiter { display: none !important; }
+  #nav-open { display: none; }
+  @media (max-width: 760px) {
+    #bar button { padding: 0 var(--s-2); } #bar .seg button:first-child { padding-left: var(--s-3); } #bar .seg button:last-child { padding-right: var(--s-3); } #layers-open { padding: 0 var(--s-3) !important; }
+    
+    #sources { left: var(--s-2); height: 1.75rem; bottom: calc(var(--ph) + var(--strip) + var(--s-2)); } #sources .lgv { display: none; }
+    #nav-open { position: absolute; z-index: 10; right: var(--gap); bottom: calc(var(--ph) + var(--strip) + var(--row) + var(--s-2)); width: var(--row); height: var(--row); padding: 0; display: grid; place-items: center; border: 0; border-radius: var(--r-card); background: var(--night); color: var(--paper); box-shadow: var(--shadow); cursor: pointer; }
+    #nav-open svg { width: 1.5rem; } #nav-open[aria-expanded="true"] { background: var(--paper); color: var(--night); } #nav-open:focus { outline: 0; } .keys #nav-open:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+    #nav { display: none; left: var(--gap); right: var(--gap); bottom: calc(var(--ph) + var(--strip) + 2 * var(--row) + 2 * var(--s-2)); }
+    #nav.open { display: grid; grid-template-columns: repeat(3, 1fr); } #nav button { padding: 0 var(--s-1) !important; font-size: var(--f-min); } #nav button + button { border-left: 0; }
+    #status, #underground { bottom: calc(var(--ph) + var(--strip) + var(--row) + 2 * var(--s-2)); }
+    #title { z-index: 13; max-height: calc(100% - 2 * var(--gap) - var(--row) - var(--s-2)); }
+    #credits { z-index: 14; top: var(--gap); bottom: auto; max-height: calc(100% - 2 * var(--gap)); }
+  }
+  
+  @media (max-width: 760px) { #info { top: auto; bottom: calc(var(--ph) + var(--strip) + var(--s-2)); left: var(--gap); right: var(--gap); width: auto; max-width: none; max-height: calc(100% - var(--ph) - var(--strip) - var(--row) - 2 * var(--gap) - 2 * var(--s-2)); z-index: 13; } }
+  
+  #val-box { display: none; flex-direction: column; gap: 6px; }
+  
+  #rev-box { display: none; flex-direction: column; gap: 6px; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; background: #fbfbfd; }
+  #rev-list { max-height: 150px; overflow: auto; border: 1px solid var(--border); border-radius: 4px; background: #fff; }
+  #rev-list button { display: block; width: 100%; text-align: left; border: none; border-bottom: 1px solid #eef0f3; background: #fff;
+                     padding: 3px 6px; font-size: 12px; cursor: pointer; }
+  #rev-list button[aria-current="true"] { background: #e7eefc; font-weight: 600; }
+  #rev-card h3 { font-size: 13px; margin: 4px 0; }
+  #rev-card p { margin: 3px 0; font-size: 12px; }
+  #rev-card .lbl { font-weight: 600; color: #1b2633; }
+  #rev-card .recheck { background: #fff4d6; border: 1px solid #e6c25a; border-radius: 4px; padding: 3px 6px; }
+  #rev-card textarea { width: 100%; box-sizing: border-box; min-height: 44px; font: inherit; font-size: 12px; }
+  .rev-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+  .rev-btns button { border: 1px solid var(--border); background: #fff; border-radius: 5px; padding: 3px 7px; cursor: pointer; font-size: 12px; }
+  .rev-btns button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .route-sw { display: inline-block; width: 22px; height: 0; border-top: 5px solid; vertical-align: middle; margin-right: 4px; }
+  #val-legend { display: flex; flex-direction: column; gap: 6px; }
+  #val-legend .vblock { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  #val-legend .vblock.off { opacity: .55; }
+  #val-legend .vblock.off button { cursor: default; }
+  #val-legend .vblock.off .sw { background: #c9ccd0 !important; }
+  #val-legend .vtitle { flex-basis: 100%; font-size: 12px; font-weight: 600; }
+  #val-focus-off { border: 1px solid #1b2633; background: #fff8c4; border-radius: 12px; padding: 2px 8px; cursor: pointer; align-self: flex-start; }
+  #val-legend button { border: 1px solid var(--border); background: #fff; border-radius: 12px; padding: 2px 8px;
+                       cursor: pointer; font-size: 12px; display: inline-flex; gap: 5px; align-items: center; }
+  #val-legend button[aria-pressed="true"] { outline: 2px solid #1b2633; }
+  #val-legend button .n { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .vchip { display: inline-block; padding: 1px 8px; border-radius: 10px; color: #fff; font-weight: 600; font-size: 12px; }
+  .vchip.dark { color: #1b2633; }
+  .vlist { margin: 0; padding-left: 16px; }
+  .vlist li { margin: 1px 0; }
+  .vline { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: 3px; margin-right: 4px; }
+html, body { background: #d9d9d6; }
+#map-state { left: calc((100% - var(--pw) - var(--floors)) / 2); top: calc((100% - var(--ph)) / 2); transform: translate(-50%, -50%); box-sizing: border-box; width: max-content; max-width: min(24rem, calc(100vw - var(--pw) - var(--floors) - 2rem)); padding: var(--s-4); font: 400 1rem/1.375 var(--font); }
+#map-state:not(.wait):not(.fatal) { top: var(--s-4); transform: translate(-50%, 0); }
+#map-state.wait { display: flex; align-items: center; gap: var(--s-4); }
+#map-state.wait::before { content: ""; flex: none; box-sizing: border-box; width: 1.5rem; height: 1.5rem; border: 3px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: turn 1s linear infinite; }
+#map-state[hidden] { display: none !important; }
+#map-state button { display: block; min-height: var(--btn); margin: var(--s-2) 0 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+@media (max-width: 760px) { #map-state, #map-state:not(.wait):not(.fatal) { left: var(--s-4); right: var(--s-4); top: 4.25rem; transform: none; width: auto; max-width: none; padding: var(--s-2) var(--s-4); } #map-state button { min-height: 2.25rem; margin: 0; } }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { #map-state.wait::before { animation-duration: 6s; } }
+#cesium { transition: opacity .4s; }
+body:not(.map-ready) #cesium, body.map-failed #cesium { opacity: 0; }
+body:not(.map-ready) :is(#bar, #nav, #nav-open, #title), body.map-failed :is(#bar, #nav, #nav-open, #title, #floors, #info, #underground) { display: none !important; }
+.sheet { --edge-l: max(var(--s-2), env(safe-area-inset-left)); --edge-r: max(var(--s-2), env(safe-area-inset-right)); --edge-b: env(safe-area-inset-bottom); --edge-t: max(var(--s-2), env(safe-area-inset-top)); overscroll-behavior: none; touch-action: manipulation; }
+.sheet .a-head { position: relative; min-height: var(--btn); padding-top: var(--s-2); }
+.sheet .a-grip { position: absolute; inset: calc(-1 * var(--s-2)) calc(-1 * var(--s-4)) 0; width: auto; touch-action: none; }
+.sheet .a-grip::before { content: ""; position: absolute; left: 50%; top: .5rem; width: 2.5rem; height: .25rem; border-radius: 1rem; background: var(--soft-on-night); transform: translateX(-50%); }
+.sheet .a-head :is(h2, .a-brief) { pointer-events: none; }
+.sheet .a-head .a-icon { position: relative; }
+.sheet #ask.min #ask-hide .pic { transform: rotate(180deg); }
+.a-brief { display: none; flex: 1; min-width: 0; }
+.sheet #ask.min.answered h2 { display: none; }
+.sheet #ask.min .a-brief:not(:empty) { display: flex; align-items: baseline; gap: var(--s-4); white-space: nowrap; }
+.a-brief b { font-size: var(--f-title); flex: none; max-width: 65%; overflow: hidden; text-overflow: ellipsis; } .a-brief span { font-size: var(--f-min); color: var(--soft-on-night); overflow: hidden; text-overflow: ellipsis; }
+.sheet #ask.min > :not(.a-head, .a-sos, .sr) { display: none; }
+.sheet #ask .a-sos { padding-top: 0 !important; }
+.sheet #ask .a-scroll, .sheet .a-start { overscroll-behavior: contain; touch-action: pan-y; }
+.sheet #ask { gap: var(--s-2); padding-left: max(var(--s-4), env(safe-area-inset-left)); padding-right: max(var(--s-4), env(safe-area-inset-right)); padding-top: var(--s-2); overflow: hidden; }
+.sheet #ask:is(.half, .drag) .a-metric { padding: var(--s-1) var(--s-4) 0; }
+.sheet #ask.answered:is(.half, .drag) .a-head { min-height: 0; height: var(--s-2); } .sheet #ask.answered:is(.half, .drag) h2 { display: none; }
+.sheet #ask.answered:is(.half, .drag) #ask-hide { position: absolute; right: calc(-1 * var(--s-2)); top: var(--s-4); z-index: 1; } .sheet #ask.answered:is(.half, .drag) .a-field { margin-right: calc(var(--btn) + var(--s-1)); }
+.sheet #ask:is(.half, .drag) .a-answer { gap: var(--s-2); padding-top: 0; }
+.sheet #ask:is(.half, .drag) .a-route > p:not(.a-note) { display: none; }
+.sheet #ask.half .a-field textarea { max-height: var(--btn); white-space: nowrap; overflow: hidden; }
+.sheet:not(.sheet-side) #ask { max-height: none; padding-bottom: calc(var(--s-2) + var(--edge-b)); }
+.sheet:not(.sheet-side) #ask.half { max-height: 45dvh; }
+.sheet:not(.sheet-side) #ask.full { max-height: calc(100dvh - 4.5rem - env(safe-area-inset-top)); }
+.sheet #bar { top: var(--edge-t); left: var(--edge-l); }
+.sheet #nav-open { display: grid; place-items: center; position: absolute; z-index: 10; top: var(--edge-t); bottom: auto; right: calc(var(--pw) + var(--edge-r)); width: var(--row); height: var(--row); padding: 0; border: 0; border-radius: var(--r-card); background: var(--night); color: var(--paper); box-shadow: var(--shadow); }
+.sheet #nav-open svg { width: 1.5rem; } .sheet #nav-open[aria-expanded="true"] { background: var(--paper); color: var(--night); }
+.sheet #nav { display: none; top: calc(var(--edge-t) + var(--row) + var(--s-2)); bottom: auto; left: var(--edge-l); right: calc(var(--pw) + var(--edge-r)); z-index: 12; }
+.sheet #nav.open { display: grid; grid-template-columns: repeat(4, 1fr); } .sheet #nav button { padding: 0 var(--s-1) !important; font-size: var(--f-min); white-space: normal; border-left: 0; }
+.sheet #sources { left: var(--edge-l); height: auto; min-height: 1.75rem; flex-wrap: wrap; gap: 0 var(--s-1); padding: 0 var(--s-1); white-space: normal; border-radius: var(--r-card); max-width: calc(100vw - var(--pw) - var(--edge-l) - var(--edge-r) - var(--several) - var(--s-2)); --several: 5.75rem; } .sheet #sources > * { height: 1.75rem; display: flex; align-items: center; gap: .25rem; white-space: nowrap; } .sheet #sources .lgv { display: none; }
+.sheet:not(.sheet-side) #sources { bottom: calc(var(--ph) + var(--strip) + var(--s-2)); }
+.sheet.sheet-side { --panel: min(20rem, 42vw); --pw: calc(var(--panel) + var(--edge-r)) !important; --floors: 0px; --strip: calc(var(--row) + var(--s-2)); }
+.sheet-side #ask { left: auto; right: var(--edge-r); top: var(--s-2); bottom: auto; width: var(--panel); max-height: calc(100dvh - 2 * var(--s-2)); border-radius: var(--r); padding: var(--s-2) var(--s-4); }
+.sheet-side .a-grip, .sheet-side #ask.min .a-brief span { display: none; } .sheet-side .a-head { padding-top: 0; } .sheet-side .a-brief b { max-width: none; }
+.sheet.sheet-side #ask.answered.half #ask-hide { top: 0; } .sheet.sheet-side #ask.answered.half .a-head { height: 0; margin-bottom: calc(-1 * var(--s-2)); }
+.sheet-side #floors { top: auto; bottom: max(var(--s-2), env(safe-area-inset-bottom)); left: var(--edge-l); right: calc(var(--pw) + var(--s-2)); width: auto; max-height: none; flex-direction: row; overflow: hidden; }
+.sheet-side #floors button { flex: 1 1 0; min-width: 0; } .sheet-side #floors button::before { left: var(--s-2); right: var(--s-2); top: 0; bottom: auto; width: auto; height: .25rem; }
+.sheet-side #floors [data-several] { position: relative; right: auto; bottom: auto; flex: 2 1 0; border: 0; border-left: 1px solid var(--line); border-radius: 0; }
+.sheet-side #floors .mine::after { right: auto; left: 50%; top: auto; bottom: 0; transform: translateX(-50%); }
+.sheet-side #floors .long { display: none; } .sheet-side #floors .short { display: inline; }
+.sheet-side #sources { bottom: calc(max(var(--s-2), env(safe-area-inset-bottom)) + var(--strip)); --several: 0px; }
+.sheet-side #title { z-index: 13; top: calc(var(--edge-t) + var(--row) + var(--s-2)); max-height: calc(100% - var(--row) - 2 * var(--s-4)); }
+.sheet-side #info { top: var(--s-2); bottom: auto; left: var(--edge-l); right: auto; width: min(20rem, 50vw); max-height: calc(100% - 5rem); z-index: 13; }
+.sheet-side #credits { z-index: 14; top: var(--s-2); bottom: auto; max-height: calc(100% - 2 * var(--s-2)); }
+.sheet-side #map-state { left: calc((100% - var(--pw)) / 2); right: auto; }
+.sheet:is(.map-failed, body:not(.map-ready)) #nav-open { display: none !important; }
+</style>
+</head>
+<body>
+<div id="cesium"></div>
+<div id="map-state" class="panel" role="status" hidden></div>
+<div id="bar">
+  <button type="button" id="layers-open" aria-expanded="false" aria-controls="title">Layers</button>
+  
+</div>
+<div id="title" class="panel" hidden>
+  <h1>Hamburg Hauptbahnhof</h1>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Base map">
+      <button type="button" id="base-dop" aria-pressed="true">Aerial photo</button>
+      <button type="button" id="base-osm" aria-pressed="false">OSM map</button>
+      <button type="button" id="base-none" aria-pressed="false">No map</button>
+    </div>
+    
+    <label><input type="checkbox" id="ctx-toggle" checked /> Surrounding buildings (and bridges)</label>
+    <label title="Façades with the LoD3.0-HH textures (LGV) within the radius of the routes; drawing only. Off: the same buildings in grey"><input type="checkbox" id="tex-toggle" checked /> Textures (LoD3.0-HH façades)</label>
+    <label><input type="checkbox" id="ground-toggle" checked /> Streets and surfaces (ALKIS)</label>
+    <div class="small" id="ground-note" style="display:none">With a level selected they are almost transparent, like the surroundings; below them, the terrain (DGM1, interpolated under the street above the underpasses)</div>
+    <label><input type="checkbox" id="trees-toggle" checked /> Trees</label>
+    <div id="ask-levels" data-own-text></div>
+    <div class="small only-other-modes">Interior levels (height DHHN2016)</div>
+    <div class="levels-grid only-other-modes" id="levels" data-own-text role="group" aria-label="Levels">
+      
+    </div>
+    <div class="quick">
+      <button type="button" id="lv-all" class="only-other-modes">All</button>
+      <button type="button" id="lv-ext" class="only-other-modes">Outside</button>
+      <button type="button" id="lv-frame" class="only-other-modes">Fit view</button>
+      <label class="small"><input type="checkbox" id="by-type" /> Colour by type</label>
+    </div>
+    <details class="more" id="legend-box"><summary>Legend</summary><div>
+    <div class="legend" id="indoor-legend" data-own-text></div>
+    <div class="legend" id="bld-legend">
+      <span><span class="sw" style="background:#e2ddd5"></span>walls</span>
+      <span><span class="sw" style="background:#b5aca1"></span>roofs</span>
+      <span><span class="sw" style="background:#c8642d"></span>Hauptbahnhof</span>
+      <span><span class="sw" style="background:#6e7177"></span>bridges</span>
+    </div>
+    <div class="legend" id="use-legend" style="display:none">
+      <span><span class="sw" style="background:#ecd9b0"></span>housing</span>
+      <span><span class="sw" style="background:#c3d3e8"></span>shops and offices</span>
+      <span><span class="sw" style="background:#dcc5e0"></span>public</span>
+      <span><span class="sw" style="background:#c4dcc6"></span>transport</span>
+      <span><span class="sw" style="background:#e2ddd5"></span>other</span>
+      <span><span class="sw" style="background:#c8642d"></span>Hauptbahnhof</span>
+    </div>
+    <div class="legend" id="ground-legend">
+      <span><span class="sw" style="background:#6e7177"></span>roadway</span>
+      <span><span class="sw" style="background:#f4f2ee"></span>pavement and verges</span>
+      <span><span class="sw" style="background:#e8dcc2"></span>paths</span>
+      <span><span class="sw" style="background:#d6cfc2"></span>squares</span>
+      <span><span class="sw" style="background:#8f8275"></span>railway tracks</span>
+      <span><span class="sw" style="background:#86b46c"></span>green areas</span>
+      <span><span class="sw" style="background:#7fb2d6"></span>water</span>
+      <span><span class="sw" style="background:#4a4d52"></span>stair openings</span>
+    </div>
+    <div class="legend" id="tree-legend" data-own-text></div>
+    </div></details>
+    <details class="more" id="more-box"><summary>More options</summary><div>
+    <label title="The structures that cross the routes, drawn from LoD3.0-HH / ALKIS (the official LoD2 does not change)"><input type="checkbox" id="struct-toggle" checked /> Structures from official sources</label>
+    <label class="small" id="ground-alpha-row" title="Only while an interior level is visible">
+      Ground transparency <input type="range" id="ground-alpha" min="0" max="100" step="5" value="0" style="width:110px" />
+      <span id="ground-alpha-val" data-own-text>0 %</span></label>
+    <label><input type="checkbox" id="ao-toggle" checked /> Ambient occlusion (soft)</label>
+    <label><input type="checkbox" id="use-toggle" /> Colour by use</label>
+    </div></details>
+    <details class="help" id="nav-help">
+      <summary>How to move around</summary>
+      <div class="small">Mac trackpad</div>
+      <ul>
+        <li><b>Move:</b> click and drag with one finger</li>
+        <li><b>Zoom towards the cursor:</b> two fingers up/down, or pinch</li>
+        <li><b>Turn and tilt:</b> ⌘ + drag (also ⇧ + drag), around the point under the cursor</li>
+        <li><b>Fly to a point:</b> double tap / double click (keeps the tilt)</li>
+      </ul>
+      <div class="small">Mouse</div>
+      <ul>
+        <li><b>Move:</b> drag with the left button</li>
+        <li><b>Zoom:</b> wheel, towards the cursor</li>
+        <li><b>Turn and tilt:</b> drag with the right (or middle) button, or ⌘/⇧ + drag</li>
+        <li><b>Fly to a point:</b> double click</li>
+      </ul>
+      <div class="small">Buttons at the bottom left: turn ±45°, top view, oblique 45° and back to the Hbf. Changing levels or layers does not move the camera; use “Fit view”.</div>
+    </details>
+    
+  </div>
+  <p class="note">The terrain only covers a square of ~2×2 km around the Hbf; outside it the map goes back to height 0 (you will see a step at the edge).</p>
+</div>
+<div id="info" class="panel" aria-live="polite">
+  <button class="close" id="info-close" type="button" aria-label="Close">×</button>
+  <h2>Building</h2>
+  <table id="info-table"></table>
+  <div id="info-extra"></div>
+</div>
+<section id="ask" aria-label="Questions about the station"></section>
+<nav id="ask-tab" hidden></nav>
+<div id="floors" role="group" hidden></div>
+<div id="status" class="panel"></div>
+<button type="button" id="nav-open" aria-expanded="false" aria-controls="nav" aria-label="Camera controls" title="Camera controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.6 5.9M4 18v-5h5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg></button>
+<div id="nav" class="panel" role="group" aria-label="View">
+  <button type="button" id="rot-left" title="Turn the view 45° to the left around the centre">⟲ 45°</button>
+  <button type="button" id="rot-right" title="Turn the view 45° to the right around the centre">⟳ 45°</button>
+  <button type="button" id="view-top" title="Look from above">Top view</button>
+  <button type="button" id="view-oblique" title="Tilt of 45°">Oblique 45°</button>
+  <button type="button" id="home" title="Initial view of the Hbf">Back to Hbf</button>
+  <button type="button" id="nav-frame" title="Fit the visible levels in the view">Fit view</button>
+  <button type="button" id="to-aed" title="Show the AED">Go to AED</button>
+</div>
+<div id="sources">
+  <span id="cesium-logo" data-own-text></span>
+  <span data-own-text>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
+  <span data-own-text class="lgv">© LGV Hamburg</span>
+  <button type="button" id="sources-open" aria-expanded="false" aria-controls="credits">Sources</button>
+</div>
+<div id="credits" class="panel" hidden>
+  <button class="close" id="credits-close" type="button" aria-label="Close">×</button>
+  <h2>Sources and licences</h2>
+  <div id="credits-text" data-own-text lang="de"></div>
+</div>
+<div id="underground" class="panel" role="status">
+  <span>You are below ground</span><button type="button" id="go-up">Go up</button>
+</div>
+<script src="./ask/shared.js"></script>
+<script src="./ask/texts.js"></script>
+<script src="./ask/route3d.js"></script>
+<script>window.ASK_DEMO = {"groups":[["Get to the AED",["How do I get to the AED from Hachmannplatz?","How do I get from platform 3 of Hauptbahnhof Süd to the AED?","How do I get from the ZOB to the AED without stairs?","How do I get from platform 14 to the AED?","How many AEDs are there?"]],["Get to a place",["How do I get from Hachmannplatz to the pharmacy?","How do I get from Hachmannplatz to Edeka without stairs?"]],["Toilets and wheelchair access",["Is there a wheelchair-accessible toilet?","Where are the toilets?","What is the nearest toilet to platform 14?","Which restaurants are wheelchair accessible?"]],["Around the station",["What is on level 1?","Where is Rossmann?","Where is the Raum der Stille?"]]],"featured":["How do I get to the AED from Hachmannplatz?","How do I get from platform 3 of Hauptbahnhof Süd to the AED?","How do I get from Hachmannplatz to Edeka without stairs?","Is there a wheelchair-accessible toilet?"]};</script>
+<script src="./ask/panel.js"></script>
+<script>window.CESIUM_BASE_URL = new URL("./cesium/", document.baseURI).href; ASKUI.init();</script>
+<script src="./load.js"></script>
+</body>
+</html>

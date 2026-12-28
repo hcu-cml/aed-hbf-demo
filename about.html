@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>About this research demo</title>
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="./ask/panel.css" />
+<style>
+  body { margin: 0; background: var(--night); color: var(--paper); font: 400 var(--f-text)/1.5 var(--font); }
+  main { max-width: 42rem; margin: 0 auto; padding: var(--s-6) var(--s-4); }
+  h1 { font-size: 1.75rem; line-height: 1.2; margin: var(--s-5) 0 var(--s-4); } h2 { font-size: var(--f-title); line-height: 1.3; margin: var(--s-6) 0 var(--s-2); }
+  p { margin: 0 0 var(--s-4); } ul { margin: 0 0 var(--s-4); padding-left: var(--s-5); } li { margin-bottom: var(--s-2); }
+  a { color: inherit; text-underline-offset: 3px; } a:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+  .back { display: inline-block; padding: var(--s-2) 0; font-weight: 700; }
+  .now { padding: var(--s-4); background: var(--night-2); border-radius: var(--r-card); }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">Back to the map</a>
+  <h1>About this research demo</h1>
+  <p class="now"><b>In an emergency, call 112.</b> Do not use this page to find a defibrillator.</p>
+  <p>The AED location is an assumption for this research demo and has not been verified on site.</p>
+
+  <h2>What it is</h2>
+  <p>A 3D model of Hamburg Hauptbahnhof and its surroundings that joins the streets with the inside of the station. It shows the way from the street, or from a platform, to an automated external defibrillator (AED) and to other places.</p>
+  <p>The answers were prepared beforehand on 28 December 2026. They come from the local version of the assistant, where anyone can write their own question. Routes are always computed by our own code, never by a language model.</p>
+
+  <h2>Limits</h2>
+  <ul>
+    <li>The AED is drawn in the DB Lounge, which is for customers only and has opening hours.</li>
+    <li>Data about places (names, wheelchair access, “customers only”, “closed”) come from OpenStreetMap as of 2 July 2026, downloaded on 22 July 2026. They were not checked on site and may have changed.</li>
+    <li>The model only has the places that are drawn as rooms in OpenStreetMap. Places mapped as a single point, or without walls, are missing. OpenStreetMap has 2 more toilets in the station (levels −1 and −2), both recorded as wheelchair accessible. They are not in this model, so there is no route to them.</li>
+    <li>“Not recorded” does not mean “no”.</li>
+    <li>A step-free route means that our network has a way without stairs or escalators. It does not mean that the place itself is accessible, or that the lifts are working today.</li>
+    <li>Some doors, floor heights and escalator directions are assumed. Each answer says so under “Sources and reliability”.</li>
+    <li>Times assume normal walking speed, without crowds or waiting for lifts.</li>
+  </ul>
+
+  <h2>Sources and licences</h2>
+  <p>All data were processed for this model: cut to the area, converted to 3D, compressed for the web (shapes within 1 cm) and, in places, completed with our own rules.</p>
+  <ul>
+    <li>Inside of the station, places, street network and street names: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>. The data derived from OpenStreetMap on this site are available under the same licence. OSM map: tiles by the OpenStreetMap Foundation.</li>
+    <li>Freie und Hansestadt Hamburg, Landesbetrieb Geoinformation und Vermessung (LGV), <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>, data changed:
+      <a href="https://suche.transparenz.hamburg.de/dataset/3d-gebaeudemodell-lod2-de-hamburg2">LoD2 buildings</a>,
+      <a href="https://suche.transparenz.hamburg.de/dataset/3d-gebaeudemodell-lod3-0-hh-hamburg17">LoD3 buildings with façade textures</a>,
+      <a href="https://suche.transparenz.hamburg.de/dataset/gelaendemodelle-hamburg-dgm2">terrain (DGM1)</a>,
+      <a href="https://suche.transparenz.hamburg.de/dataset/digitales-hoehenmodell-hamburg-bdom8">surface model (bDOM)</a>,
+      <a href="https://suche.transparenz.hamburg.de/dataset/alkis-ausgewaehlte-daten-hamburg5">streets and surfaces (ALKIS)</a>,
+      <a href="https://metaver.de/trefferanzeige?docuuid=24513F73-D928-450C-A334-E30037945729">3D street trees</a>.
+      Not changed: <a href="https://suche.transparenz.hamburg.de/dataset/luftbilder-hamburg-dop-zeitreihe-belaubt5">aerial photo 2024</a>.</li>
+    <li>Freie und Hansestadt Hamburg, Behörde für Umwelt, Klima, Energie und Agrarwirtschaft (BUKEA), <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>, data changed: <a href="https://suche.transparenz.hamburg.de/dataset/strassenbaumkataster-hamburg34">street tree register</a>.</li>
+    <li>Freie und Hansestadt Hamburg, Landesbetrieb Straßen, Brücken und Gewässer (LSBG), <a href="https://www.govdata.de/dl-de/by-2-0">dl-de/by-2-0</a>, data changed: <a href="https://suche.transparenz.hamburg.de/dataset/bruecken-und-sonstige-ingenieurbauwerke-hamburg15">bridge names</a>.</li>
+    <li>Heights: quasigeoid GCG2016, © Bundesamt für Kartographie und Geodäsie (BKG), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Step heights: OpenStation, DB InfraGO, CC0.</li>
+    <li>Software: <a href="https://github.com/CesiumGS/cesium">CesiumJS</a>, included in this site, <a href="./cesium/LICENSE.md">Apache 2.0</a>; <a href="https://github.com/hcu-cml/pykci">pykci</a>. Typeface: Overpass, <a href="./ask/fonts/LICENSE-overpass.txt">SIL OFL 1.1</a>.</li>
+  </ul>
+
+  <h2>Privacy</h2>
+  <p>This page sets no cookies and has no analytics. To draw the map, your browser loads files from GitHub (this site) and the City of Hamburg (aerial photo). If you choose the OpenStreetMap map in “Layers”, also from the OpenStreetMap Foundation (map tiles). Each of them receives your IP address.</p>
+</main>
+</body>
+</html>
